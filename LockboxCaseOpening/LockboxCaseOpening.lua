@@ -214,6 +214,19 @@ local function Build()
     hint:SetText("Click to skip")
 end
 
+-- Tiles fade out towards the left and right screen edges. Each tile's alpha is set from its
+-- position (a mask would be needed for a per-pixel fade), reaching 0 once it is fully off-screen.
+local EDGE_FADE = 0.25 -- fraction of the screen width over which tiles fade in from each side
+local function UpdateEdgeFade(off)
+    local half = VIEW_W / 2
+    local zone = VIEW_W * EDGE_FADE + TILE_W / 2
+    for i = 1, COUNT do
+        local cx = (i - 1) * STEP + GAP / 2 + TILE_W / 2 - off - half
+        local a = math.min(1, math.max(0, (half + TILE_W / 2 - math.abs(cx)) / zone))
+        tiles[i]:SetAlpha(a * a * (3 - 2 * a))
+    end
+end
+
 -- Tell the guild about a blue-or-better find. Test runs have no link, so they stay quiet.
 local function Announce(quality, link)
     if link and quality >= 3 and LockboxCaseOpeningDB.announce and IsInGuild() then
@@ -266,6 +279,7 @@ local function Play(icon, quality, label, boxName, skipIntro, link, force)
     Layout()
     strip:ClearAllPoints()
     strip:SetPoint("LEFT", view, "LEFT", 0, 0)
+    UpdateEdgeFade(0)
     local jitter = math.random(-(TILE_W / 2 - 10), TILE_W / 2 - 10)
     local target = (WIN_INDEX - 1) * STEP + STEP / 2 + jitter - VIEW_W / 2
     local elapsed, lastIdx, done, spinning, landed, revealPlayed =
@@ -335,6 +349,7 @@ local function Play(icon, quality, label, boxName, skipIntro, link, force)
         local off = target * eased
         strip:ClearAllPoints()
         strip:SetPoint("LEFT", view, "LEFT", -off, 0)
+        UpdateEdgeFade(off)
         local idx = math.floor((off + VIEW_W / 2) / STEP)
         if idx ~= lastIdx and not done then
             lastIdx = idx
